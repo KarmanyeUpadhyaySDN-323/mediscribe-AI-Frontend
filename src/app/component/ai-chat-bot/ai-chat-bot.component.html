@@ -1,0 +1,53 @@
+<!-- <p>chat-bot works!</p> -->
+<div style="height: 100vh; display: flex; align-items: center; justify-content: center; background: #f5d4f5;">
+    <div class="chat-container">
+        <div class="chat-header">
+            MediScribe AI
+        </div>
+        <div id="chat-box" class="chat-box">
+            <div class="messages">
+                <div *ngFor="let message of messages"
+                    [ngClass]="message.sender === 'user' ? 'user-message' : 'bot-message'"
+                    class="chat-history-messages">
+
+                    <ng-container *ngIf="message.isTyping;else messageText">
+                        <div class="typing-indicator">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </ng-container>
+                    <ng-template #messageText>
+                        <div *ngIf="message.sender === 'bot'" class="message-wrapper">
+                            <p class="message-content" [innerHTML]="message.content"></p> <!-- 👈 correct binding -->
+                        </div>
+                        <p *ngIf="message.sender === 'user'">{{ message.content }}</p>
+                    </ng-template>
+
+                </div>
+            </div>
+            <div *ngIf="isLoading" class="loader"></div>
+        </div>
+        <div class="input-container">
+            <input type="text" [(ngModel)]="userInput" placeholder="Type your question here..."
+                (keypress)="handleKeyPress($event)" [style.height]="inputHeight" />
+            <button [disabled]="!userInput" (click)="sendMessage()">&#10132;</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal structure for category and subcategory selection -->
+<!-- <div id="category-modal" class="modal" *ngIf="isModalOpen">
+    <div id="category-content" class="modal-content" *ngIf="showMainCategoriesSection">
+        <h3>Select a Category</h3>
+        <button class="category-button" (click)="showSubcategories('Admin')">Admin</button>
+        <button class="category-button" (click)="showSubcategories('Creator')">Creator</button>
+    </div>
+    <div id="subcategory-content" class="modal-content" *ngIf="!showMainCategoriesSection">
+        <h3>{{ subcategoryTitle }}</h3>
+        <button class="subcategory-button" (click)="selectSubcategory('Course Outline')">Course Outline</button>
+        <button class="subcategory-button" (click)="selectSubcategory('Lesson Plan')">Lesson Plan</button>
+        <button class="subcategory-button back-button" (click)="showMainCategories()">Back</button>
+    </div>
+</div> -->
