@@ -25,6 +25,15 @@ export class AIChatBotComponent {
     private _openAI: OpenAIService
   ) { }
 
+   ngOnInit(): void {
+    // Add a welcome message on page load
+    this.messages.push({
+      content: "Hi! How are you? I’m MediScribe AI. How can I help you with your medical questions today?",
+      sender: 'bot',
+      isTyping: false
+    });
+  }
+
   openModal() {
     this.isModalOpen = true;
     this.showMainCategoriesSection = true;
@@ -70,46 +79,133 @@ export class AIChatBotComponent {
 
   ChatWithAIresponse: any;
   ChatWithAI(userinput: string) {
+    const data = { patientNarrative: userinput };
 
-    let data = {
-      patientNarrative: userinput
-    }
-    debugger
-    this._openAI.GetOpenAIResponse(data)
-      .subscribe(res => {
-        debugger
-        console.log(res);
+    this._openAI.GetOpenAIResponse(data).subscribe({
+      next: (res) => {
+        if (res?.ok && res.body) {
+          const result = res.body;
+          const plan = result.plan || {};
 
-        if (res.ok) {
-          this.ChatWithAIresponse = res.body.htmlFormat;
-          console.log(this.ChatWithAIresponse);
+          const isPlanEmpty =
+            (!plan.investigations?.length) &&
+            (!plan.medications?.length) &&
+            (!plan.lifestyleAdvice?.length) &&
+            (!plan.referrals?.length) &&
+            (!plan.monitoring?.length);
+
+          let messageContent = '';
+
+          if (isPlanEmpty) {
+            messageContent = "I'm sorry, I don't have enough information on this topic. " +
+              "Please ask something related to healthcare and your symptoms only, so I can assist you better.";
+          }
+          else {
+            // Build normal SOAP HTML if plan has content
+            messageContent = this.buildSOAPHTML(result);
+          }
 
           setTimeout(() => {
             this.messages.pop();
             this.messages.push({
-              content: this.ChatWithAIresponse,   // 👈 Use API's htmlFormat directly
-              sender: 'bot',
-              isTyping: false
-            });
-            this.messages = [...this.messages]; // trigger change detection
-          }, 1500);
-
-        } else {
-          setTimeout(() => {
-            this.messages.pop();
-            this.messages.push({
-              content: `Sorry, something went wrong.`,
+              content: messageContent,
               sender: 'bot',
               isTyping: false
             });
             this.messages = [...this.messages];
-          }, 1500);
+          }, 1000);
+
+        } else {
+          this.showErrorMessage();
         }
-      })
-
-
-
+      },
+      error: () => this.showErrorMessage()
+    });
   }
+
+
+  buildSOAPHTML(result: any): string {
+    const plan = result.plan || {};
+
+    // Check if all plan sections are empty
+    const isPlanEmpty =
+      (!plan.investigations?.length) &&
+      (!plan.medications?.length) &&
+      (!plan.lifestyleAdvice?.length) &&
+      (!plan.referrals?.length) &&
+      (!plan.monitoring?.length);
+
+    // If plan is empty, show a message instead of plan details
+    let planContent = '';
+    if (isPlanEmpty) {
+      planContent = `<p>Please ask something related to healthcare and your symptoms only.</p>`;
+    } else {
+      if (plan.investigations?.length) {
+        planContent += `
+        <h4>Investigations</h4>
+        <ul>${plan.investigations.map((i: string) => `<li>${i}</li>`).join('')}</ul>
+      `;
+      }
+      if (plan.medications?.length) {
+        planContent += `
+        <h4>Medications</h4>
+        <ul>${plan.medications.map((m: string) => `<li>${m}</li>`).join('')}</ul>
+      `;
+      }
+      if (plan.lifestyleAdvice?.length) {
+        planContent += `
+        <h4>Lifestyle Advice</h4>
+        <ul>${plan.lifestyleAdvice.map((a: string) => `<li>${a}</li>`).join('')}</ul>
+      `;
+      }
+      if (plan.referrals?.length) {
+        planContent += `
+        <h4>Referrals</h4>
+        <ul>${plan.referrals.map((r: string) => `<li>${r}</li>`).join('')}</ul>
+      `;
+      }
+      if (plan.monitoring?.length) {
+        planContent += `
+        <h4>Monitoring</h4>
+        <ul>${plan.monitoring.map((m: string) => `<li>${m}</li>`).join('')}</ul>
+      `;
+      }
+    }
+
+    const html = `
+    <div class="soap-container">
+      <h2>SOAP Note</h2>
+
+      <h3>Subjective</h3>
+      <p>${result.subjective || 'No data available.'}</p>
+
+      <h3>Objective</h3>
+      <p>${result.objective || 'No data available.'}</p>
+
+      <h3>Assessment</h3>
+      <p>${result.assessment || 'No data available.'}</p>
+
+      <h3>Plan</h3>
+      ${planContent}
+    </div>
+  `;
+
+    return html;
+  }
+
+
+  showErrorMessage() {
+    setTimeout(() => {
+      this.messages.pop(); // remove typing indicator
+      this.messages.push({
+        content: `⚠️ Sorry, something went wrong. Please try again later.`,
+        sender: 'bot',
+        isTyping: false
+      });
+      this.messages = [...this.messages];
+    }, 1000);
+  }
+
 
   // showTypingEffect(message: any, delay: number) {
   //   this.messages.push({ sender: 'bot', content: '', isTyping: true });

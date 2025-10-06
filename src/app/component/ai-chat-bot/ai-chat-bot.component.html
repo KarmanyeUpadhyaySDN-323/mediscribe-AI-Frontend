@@ -19,7 +19,8 @@
                     </ng-container>
                     <ng-template #messageText>
                         <div *ngIf="message.sender === 'bot'" class="message-wrapper">
-                            <p class="message-content" [innerHTML]="message.content"></p> <!-- 👈 correct binding -->
+                         <p class="message-content" [innerHTML]="message.content"></p>
+
                         </div>
                         <p *ngIf="message.sender === 'user'">{{ message.content }}</p>
                     </ng-template>
@@ -33,6 +34,10 @@
                 (keypress)="handleKeyPress($event)" [style.height]="inputHeight" />
             <button [disabled]="!userInput" (click)="sendMessage()">&#10132;</button>
         </div>
+        <div style="display: flex; justify-content: center; align-items: center;  text-align: center; color: gray;font-size: 10px;">
+  AI can make mistakes. Please verify important information before using it.
+</div>
+
     </div>
 </div>
 
